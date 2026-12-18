@@ -3,12 +3,13 @@ Copyright (c) 2026 Bjørn Kjos-Hanssen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bjørn Kjos-Hanssen
 -/
-import Mathlib
--- import Mathlib.NumberTheory.Padics.PadicVal
--- import Mathlib.Data.Nat.Basic
--- import Mathlib.Algebra.Order.Floor
--- import Mathlib.Analysis.SpecialFunctions.Log.Base
+module
 
+public import Mathlib.Data.Nat.Log
+public import Mathlib.Data.Nat.Size
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Ring
 
 /-!
 
@@ -16,6 +17,8 @@ import Mathlib
 # "VC-dimensions of nondeterministic finite automata for words of equal length".
 
 -/
+@[expose] public section
+
 set_option tactic.hygienic false
 
 
@@ -52,18 +55,15 @@ theorem w_2 (n : ℕ) : w (2*n) = w n := by
       simp [F]
 
 theorem t_odd (n : ℕ) : t (2*n+1) = 0:= by
-  apply padicValNat.eq_zero_of_not_dvd
+  rw [t, Nat.padicValNat_def]
+  apply multiplicity_eq_zero_of_not_dvd
   omega
 
 theorem t_odd' (n : ℕ) : t (n+n+1) = 0:= by {rw [← t_odd n]; congr; ring}
 
 theorem t_2 (n : ℕ) (h : 0 < n) : t (2*n) = t n + 1:= by
-    unfold t
-    rw [padicValNat.mul]
-    · ring_nf
-      simp
-    · linarith
-    · linarith
+  simp only [t, Nat.padicValNat_def]
+  rw [Nat.multiplicity_mul (by decide) h.ne', Nat.Prime.multiplicity_self, add_comm]
 
 theorem w_odd (n : ℕ) : w (2*n+1) = w n + 1 := by
     unfold w
@@ -75,60 +75,14 @@ theorem w_odd' (n : ℕ) : w (n+n + 1) = w n + 1:= by {rw [← w_odd n]; congr; 
 
 theorem lemma11_01 (n : ℕ) :
   t n.succ + w (n + 1) = w n + 1 := by {
-    induction' n using Nat.strong_induction_on with n ih -- https://leanprover-community.github.io/mathematics_in_lean/mathematics_in_lean.pdf
-    by_cases he: (Even n)
-    rcases he with ⟨k,hk⟩
-    by_cases hn: (n=0)
-    subst hn; simp; unfold t; simp; unfold w; simp; rfl
-
-    have h₁: 0 < k := Nat.pos_of_ne_zero (by {
-      intro hc; subst hc; simp at hk; exact hn hk
-    })
-    have h₃: k < n := calc
-      k < k + k := Nat.add_lt_add_left h₁ k
-      _ = n := hk.symm
-    let G := ih k h₃
-    have : w (2*k) = w k := w_2 _
-    have : w n = w k := by {rw [← this,two_mul,hk];}
-    rw [this, ← G]
-    subst hk
-    by_cases hk:(k=1)
-    subst hk
-
-    rw [←two_mul,w_2,w_odd,Nat.succ_eq_add_one,t_odd,Nat.succ_eq_add_one,← two_mul,t_2,t_odd 0]
-    ring; linarith
-    have : 1 < k := by {by_contra hc; cases (Nat.not_lt.mp hc); contrapose hk; simp; cases a; contrapose h₁; simp}
-    apply Nat.succ_injective
-    · conv =>
-        right
-        rw [Nat.succ_eq_add_one,add_assoc]
-      have hw: w (k + k + 1) = w k + 1 := w_odd' _
-      have : t (k+k).succ = 0 := t_odd' _
-      rw [hw,← G,this]
-      simp
-      · linarith
-
-    have : Odd n := Nat.not_even_iff_odd.mp he
-    rcases this with ⟨k,hk⟩
-    subst hk
-    have : w (2*(k+1)) = w (k+1) := w_2 _
-    have : w (2*k+1+1) = w (k+1) := by {
-      rw [← this];
-      exact congr_arg w (by linarith)
-    }
-    rw [this]
-    have h₀: w (2*k+1) = w k + 1 := w_odd _
-    rw [h₀]
-    by_cases hk:(k=0)
-    · subst hk; simp
-      simp_all [t, w]
-    have : t ((2*(k+1))) = t (k+1) + 1 := t_2 _ (by linarith)
-    have : t ((2*k+1).succ) = t (k+1) + 1 := by {rw [←this];congr;}
-    rw [this,add_comm,← add_assoc]
-    simp only [Nat.add_right_cancel_iff]
-    rw [add_comm]
-    exact ih k (by linarith)
-  }
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    rcases Nat.even_or_odd n with ⟨k, hk⟩ | ⟨k, hk⟩
+    · rw [hk, ← two_mul, Nat.succ_eq_add_one, t_odd, w_odd, w_2, zero_add]
+    · rw [hk, Nat.succ_eq_add_one, w_odd, show 2*k+1+1 = 2*(k+1) by omega,
+        t_2 _ (by omega), w_2]
+      rw [add_right_comm, ih k (by omega)]
+}
 
 theorem lemma11_1 (n : ℕ) :
   t n.succ + w (2 * (n + 1)) = w (2 * n) + 1 := by {

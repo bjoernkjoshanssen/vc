@@ -1,5 +1,5 @@
 name = "Vc"
-defaultTargets = ["Vc"]
+defaultTargets = ["VC"]
 version = "0.1.0"
 packagesDir = ".lake/packages"
 lintDriver = "batteries/runLinter"
@@ -12,8 +12,8 @@ weak.linter.mathlibStandardSet = true
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "master"
+rev = "v4.37.0"
 
 
 [[lean_lib]]
-name = "Vc"
+name = "VC"

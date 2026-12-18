@@ -1,12 +1,21 @@
-import Mathlib
+module
+
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Data.Fintype.Sigma
+public import Mathlib.Data.Fintype.Prod
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Tactic.DeriveFintype
 
 /-!
 # A computable definition of the numbers `d_q(n)`
 
 This file formalizes the definition from the supplied paper.  Everything is represented by
-finite data, so `NFA.vcDimension q n` is executable and propositions about concrete values
+finite data, so `BinaryNFA.vcDimension q n` is executable and propositions about concrete values
 can be proved by computation.
 -/
+
+@[expose] public section
 
 namespace BinaryNFA
 
@@ -55,8 +64,7 @@ Lean can evaluate it for small concrete inputs.
 -/
 def vcDimension (q n : ℕ) : ℕ := (Finset.univ.filter (Shattered q n)).sup Finset.card
 
-/-- A small test requested in the question.  `decide` evaluates the finite search
-with compiled code, by the ordinary kernel evaluator. -/
+-- Check a small case by kernel reduction.
 example : vcDimension 2 2 = 4 := by
   set_option maxRecDepth 100000 in
   decide
